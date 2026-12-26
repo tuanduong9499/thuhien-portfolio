@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>CV</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..800&display=block">
+  <style>
+    /* Khổ A4. Nội dung lấy từ content.js, xuat-cv.bat in trang này ra PDF. */
+    @page { size: A4; margin: 12mm 16mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { color: #0c1b48; background: #fff; font: 400 9.3pt/1.42 "Nunito", "Segoe UI", Arial, sans-serif; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    a { color: inherit; text-decoration: none; }
+    ul { list-style: none; }
+    header { display: grid; grid-template-columns: 1fr 27mm; gap: 8mm; align-items: center; }
+    header img { display: block; width: 27mm; height: 36mm; object-fit: cover; border-top-right-radius: 8mm; }
+    h1 { font-size: 25pt; font-weight: 800; line-height: 1.15; letter-spacing: -.012em; }
+    .headline { font-size: 12pt; font-weight: 600; color: #2a6cb0; margin-top: 1mm; }
+    .contact { display: grid; grid-template-columns: max-content max-content; gap: .6mm 10mm; margin-top: 4mm; }
+    section { display: grid; grid-template-columns: 34mm 1fr; gap: 6mm; border-top: .3mm solid #c9d5e8; margin-top: 3.8mm; padding-top: 3.2mm; }
+    h2 { font-size: 10.2pt; font-weight: 800; line-height: 1.35; text-wrap: balance; }
+    h3 { font-size: 10.2pt; font-weight: 700; line-height: 1.35; }
+    .goal p + p { margin-top: 1.5mm; }
+    .entry { display: grid; grid-template-columns: 1fr max-content; column-gap: 6mm; break-inside: avoid; }
+    .entry + .entry { margin-top: 2.8mm; }
+    .side { text-align: right; color: #4b5779; }
+    .date { font-weight: 600; color: #0c1b48; line-height: 1.48; }
+    .points { grid-column: 1 / -1; margin-top: .8mm; }
+    .points, .skills { list-style: disc; padding-left: 4mm; }
+    .points li::marker, .skills li::marker { color: #62a7ea; }
+    .awards li { break-inside: avoid; }
+    .awards li + li { margin-top: 1mm; }
+    b { font-weight: 700; }
+    .awards span { display: block; color: #4b5779; line-height: 1.35; }
+    .languages { display: flex; gap: 12mm; }
+    .skills { columns: 2; column-gap: 9mm; }
+    .skills li { break-inside: avoid; margin-bottom: .4mm; }
+    p, li, .awards span { text-wrap: pretty; }
+    @media screen {
+      html { background: #e4eaf5; }
+      body { width: 210mm; min-height: 297mm; margin: 24px auto; padding: 12mm 16mm; }
+    }
+  </style>
+</head>
+<body>
+  <script src="content.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const d = window.PORTFOLIO;
+      const asked = new URLSearchParams(location.search).get('lang');
+      const lang = ['vi', 'en', 'ru'].includes(asked) ? asked : 'vi';
+      const tr = v => (v && typeof v === 'object' ? v[lang] || v.vi : v) || '';
+      const LABEL = {
+        born: { vi: 'Ngày sinh: ', en: 'Born: ', ru: 'Дата рождения: ' },
+        hometown: { vi: 'Quê quán: ', en: 'Hometown: ', ru: 'Родом из ' },
+        goal: { vi: 'Mục tiêu nghề nghiệp', en: 'Career goal', ru: 'Цель' },
+        work: { vi: 'Kinh nghiệm', en: 'Experience', ru: 'Опыт работы' },
+        study: { vi: 'Học vấn', en: 'Education', ru: 'Образование' },
+        languages: { vi: 'Ngoại ngữ', en: 'Languages', ru: 'Иностранные языки' },
+        skills: { vi: 'Kỹ năng', en: 'Skills', ru: 'Навыки' }
+      };
+      // Trên trang, tên ngôn ngữ viết bằng chính tiếng đó. Trong CV thì dịch ra.
+      const LANGUAGE = {
+        'Русский': { vi: 'Tiếng Nga', en: 'Russian', ru: 'Русский' },
+        English: { vi: 'Tiếng Anh', en: 'English', ru: 'Английский' }
+      };
+
+      function h(tag, attrs, ...children) {
+        const el = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        el.append(...children.filter(Boolean));
+        return el;
+      }
+      const section = (title, content) => h('section', {}, h('h2', {}, tr(title)), content);
+
+      // "Thực tập sinh, 06/2024 – 06/2025" tách thành vai trò và thời gian.
+      // Mục không ghi thời gian riêng thì dùng thời gian của cả chặng.
+      function entry(e, chapter) {
+        const meta = tr(e.meta);
+        const split = meta.match(/^(.*),\s*([^,]*\d{4}[^,]*)$/);
+        const date = split ? split[2] : tr(chapter.period);
+        return h('div', { class: 'entry' },
+          h('div', {}, h('h3', {}, tr(e.title)), h('p', {}, split ? split[1] : meta)),
+          h('div', { class: 'side' },
+            h('p', { class: 'date' }, date.charAt(0).toUpperCase() + date.slice(1)),
+            h('p', {}, tr(chapter.place))),
+          (e.points || []).length && h('ul', { class: 'points' }, ...e.points.map(p => h('li', {}, tr(p)))));
+      }
+      // Mới nhất ở trên
+      const entries = study => h('div', {}, ...d.journey.chapters
+        .flatMap(c => c.entries.map(e => [e, c]))
+        .filter(([e]) => (e.type === 'study') === study)
+        .reverse().map(([e, c]) => entry(e, c)));
+
+      const c = d.contact;
+      const intl = c.phone.replace(/^0/, '+84 ');
+      const name = tr(d.cv.name);
+      document.documentElement.lang = lang;
+      document.title = 'CV ' + name;
+      document.body.append(
+        h('header', {},
+          h('div', {},
+            h('h1', {}, name),
+            h('p', { class: 'headline' }, tr(d.cv.headline)),
+            h('div', { class: 'contact' },
+              h('a', { href: 'tel:' + intl.replace(/[^\d+]/g, '') }, lang === 'vi' ? c.phone : intl),
+              h('a', { href: 'mailto:' + c.email }, c.email),
+              h('span', {}, tr(c.location)),
+              h('a', { href: c.facebookUrl }, c.facebookUrl.replace(/^https:\/\/(www\.)?/, '')),
+              // Để trống trong content.js thì không hiện
+              ...['born', 'hometown'].map(k => d.cv[k][lang] && h('span', {}, tr(LABEL[k]) + d.cv[k][lang])))),
+          h('img', { src: d.cv.photo, alt: name })),
+        section(LABEL.goal, h('div', { class: 'goal' }, h('p', {}, tr(d.hero.lead)), h('p', {}, tr(d.hero.goal)))),
+        section(LABEL.work, entries(false)),
+        section(LABEL.study, entries(true)),
+        section(d.awards.title, h('ul', { class: 'awards' },
+          ...d.awards.items.map(a => h('li', {}, h('b', {}, tr(a.title)), h('span', {}, tr(a.text)))))),
+        section(LABEL.languages, h('ul', { class: 'languages' },
+          ...d.skills.languages.map(l => h('li', {}, h('b', {}, tr(LANGUAGE[l.name] || l.name)), ': ' + tr(l.level).toLowerCase())))),
+        section(LABEL.skills, h('ul', { class: 'skills' }, ...d.skills.items.map(s => h('li', {}, tr(s))))));
+    })();
+  </script>
+</body>
+</html>
